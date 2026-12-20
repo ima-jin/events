@@ -1,12 +1,11 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
+import { createDb, getClient as sharedClient } from '@ima-jin/db/server';
 import * as schema from './schema';
 import { getServerConfig } from '@/lib/vault-boot';
 
 function createDatabase() {
   const { databaseUrl } = getServerConfig();
-  const client = postgres(databaseUrl, { max: 1 });
-  return { client, db: drizzle(client, { schema }) };
+  const options = { url: databaseUrl, allocation: 1 };
+  return { client: sharedClient(options), db: createDb(schema, options) };
 }
 
 let database: ReturnType<typeof createDatabase> | undefined;

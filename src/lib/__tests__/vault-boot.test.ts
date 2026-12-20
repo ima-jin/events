@@ -7,12 +7,11 @@ import { deriveXKeypairFromEd25519, sealSecret, wrapFieldKey } from '@ima-jin/va
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import manifest from '../../../imajin.app.json';
 
-const { postgresMock, drizzleMock } = vi.hoisted(() => ({
-  postgresMock: vi.fn(() => ({ marker: 'FAKE_CLIENT' })),
-  drizzleMock: vi.fn(() => ({ marker: 'FAKE_DB', select() { return this.marker; } })),
+const { sharedClientMock, createDbMock } = vi.hoisted(() => ({
+  sharedClientMock: vi.fn(() => ({ marker: 'FAKE_CLIENT' })),
+  createDbMock: vi.fn(() => ({ marker: 'FAKE_DB', select() { return this.marker; } })),
 }));
-vi.mock('postgres', () => ({ default: postgresMock }));
-vi.mock('drizzle-orm/postgres-js', () => ({ drizzle: drizzleMock }));
+vi.mock('@ima-jin/db/server', () => ({ getClient: sharedClientMock, createDb: createDbMock }));
 
 const BOOT = Symbol.for('imajin.events.vaultBoot');
 const slots = globalThis as Record<symbol, unknown>;
@@ -84,14 +83,14 @@ describe('operator-supplied database pre-import boundary', () => {
     const pending = boot.startVaultServer(server);
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     expect(server).not.toHaveBeenCalled();
-    expect(postgresMock).not.toHaveBeenCalled();
+    expect(sharedClientMock).not.toHaveBeenCalled();
     expect(() => boot.getServerConfig()).toThrow('configuration unavailable');
     finish();
     await pending;
     expect(server).toHaveBeenCalledOnce();
-    expect(postgresMock).toHaveBeenCalledOnce();
-    expect(postgresMock).toHaveBeenCalledWith(FAKE_DATABASE, { max: 1 });
-    expect(drizzleMock).toHaveBeenCalledOnce();
+    expect(sharedClientMock).toHaveBeenCalledOnce();
+    expect(sharedClientMock).toHaveBeenCalledWith({ url: FAKE_DATABASE, allocation: 1 });
+    expect(createDbMock).toHaveBeenCalledOnce();
     expect(Object.isFrozen(boot.getServerConfig())).toBe(true);
     expect(process.env.DATABASE_URL).toBeUndefined();
     vi.resetModules();
@@ -107,16 +106,16 @@ describe('operator-supplied database pre-import boundary', () => {
       const { getClient } = await import('../../db');
       getClient();
     });
-    expect(postgresMock).toHaveBeenCalledWith(FAKE_DATABASE, { max: 1 });
+    expect(sharedClientMock).toHaveBeenCalledWith({ url: FAKE_DATABASE, allocation: 1 });
     expect(process.env.DATABASE_URL).toBe('FAKE_IGNORED_ENV_ONLY');
   });
 
   it('allows build-time module discovery but rejects database use without initialized configuration', async () => {
     const { db, getClient } = await import('../../db');
-    expect(postgresMock).not.toHaveBeenCalled();
+    expect(sharedClientMock).not.toHaveBeenCalled();
     expect(() => getClient()).toThrow('configuration unavailable');
     expect(() => db.select()).toThrow('configuration unavailable');
-    expect(postgresMock).not.toHaveBeenCalled();
+    expect(sharedClientMock).not.toHaveBeenCalled();
   });
 
   it.each(['network', 'refused', 'missing', 'empty', 'blank', 'tampered', 'keystore'])(
@@ -136,7 +135,7 @@ describe('operator-supplied database pre-import boundary', () => {
       const server = vi.fn();
       await expect(startVaultServer(server)).rejects.toThrow(/^vault boot: startup failed$/);
       expect(server).not.toHaveBeenCalled();
-      expect(postgresMock).not.toHaveBeenCalled();
+      expect(sharedClientMock).not.toHaveBeenCalled();
       expect(() => getServerConfig()).toThrow('configuration unavailable');
     },
   );
@@ -158,7 +157,7 @@ describe('operator-supplied database pre-import boundary', () => {
     });
     expect(isClaimOnly()).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
-    expect(postgresMock).not.toHaveBeenCalled();
+    expect(sharedClientMock).not.toHaveBeenCalled();
     await expect(startVaultServer(vi.fn())).rejects.toThrow('already attempted');
     await expect(startClaimServer(vi.fn())).rejects.toThrow('already attempted');
   });
