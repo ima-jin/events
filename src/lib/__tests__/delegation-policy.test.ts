@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DELEGATION_ROUTES as SDK_ROUTES, evaluateDelegationPolicy } from '@ima-jin/auth/delegation-policy';
+import { evaluateDelegationPolicy } from '@ima-jin/auth/delegation-policy';
 import { DELEGATION_ROUTES, evaluateEventsDelegationPolicy } from '@/lib/delegation-policy';
 
 const owner = { id: 'did:imajin:owner' };
@@ -15,11 +15,10 @@ function request(path: string, method = 'POST', body?: unknown) {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('standalone delegation policy', () => {
-  it.each(Object.entries(SDK_ROUTES).filter(([, entry]) => entry.app === 'events'))(
-    'preserves the kernel classification and proposal for %s', async (key, entry) => {
-      expect(DELEGATION_ROUTES[key as keyof typeof DELEGATION_ROUTES]).toMatchObject({
-        method: entry.method, path: entry.path, class: entry.class, action: entry.action,
-      });
+  // The released SDK owns kernel routes only; the standalone app owns this
+  // inventory and still delegates every classification/proposal to the SDK.
+  it.each(Object.entries(DELEGATION_ROUTES))(
+    'preserves the shared classification and proposal for %s', async (_key, entry) => {
       const path = entry.path.replaceAll(/\[[^\]]+\]/g, 'resource');
       const resourceId = entry.path.includes('[') ? 'resource' : undefined;
       expect(await evaluateEventsDelegationPolicy(request(path, entry.method), delegate)).toEqual(

@@ -14,14 +14,18 @@
     "test:coverage": "vitest run --coverage",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.mjs",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "check:db-pools": "node scripts/ci-guard-db-pools.mjs",
+    "test:db-pools": "node --test scripts/__tests__/ci-guard-db-pools.test.mjs",
+    "test:db-policy": "node --test scripts/__tests__/db-pool-policy.test.mjs",
+    "check:db-client-bundle": "node scripts/check-db-client-bundle.mjs"
   },
   "dependencies": {
-    "@ima-jin/auth": "0.8.18",
+    "@ima-jin/auth": "^0.9.6",
     "@ima-jin/auth-client": "0.8.27",
     "@ima-jin/config": "^0.8.16",
     "@ima-jin/fair": "0.8.22",
-    "@ima-jin/logger": "^0.8.16",
+    "@ima-jin/logger": "^0.9.6",
     "@noble/ed25519": "^3.0.0",
     "@noble/hashes": "^2.0.1",
     "@stripe/react-stripe-js": "^7.0.0",
@@ -32,7 +36,8 @@
     "qrcode": "^1.5.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "tsx": "^4.20.6"
+    "tsx": "^4.20.6",
+    "@ima-jin/db": "^0.9.6"
   },
   "devDependencies": {
     "@ima-jin/vault-core": "0.8.24",

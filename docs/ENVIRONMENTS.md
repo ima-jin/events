@@ -122,3 +122,7 @@ See [DEPLOY.md](./DEPLOY.md#kernel-signed-callbacks) for rollout and trust requi
 `.env.example` lists supported app and published SDK configuration, including dynamic
 service overrides and forbidden/managed names. Tests check that the inventory stays complete
 and every template assignment stays blank. Vault-loaded self-secrets stay only in process memory.
+
+## Shared pool and public build labels
+`DB_POOL_MAX` defaults to `1` only when unset; never configure it empty. Any other runtime allocation fails before opening a client.
+`NEXT_PUBLIC_VERSION` and `NEXT_PUBLIC_BUILD_HASH` are optional public labels for the package legacy health helpers; leave blank for this app server entry.

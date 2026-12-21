@@ -89,11 +89,18 @@ describe('blank-valued env contract', () => {
     const docs = read('docs/ENVIRONMENTS.md');
     for (const name of ENV_NAMES) expect(docs, name).toContain(`\`${name}\``);
     const deployedNames = ENV_NAMES.filter((name: string) =>
-      !['PORT', 'NODE_ENV', 'NEXT_RUNTIME', 'IMAJIN_APP_PRIVATE_KEY', 'DATABASE_URL', 'MIGRATIONS_TEST_DATABASE_URL'].includes(name));
+      !['PORT', 'NODE_ENV', 'NEXT_RUNTIME', 'IMAJIN_APP_PRIVATE_KEY', 'DATABASE_URL', 'MIGRATIONS_TEST_DATABASE_URL', 'DB_POOL_MAX'].includes(name));
     for (const file of ['.env.dev.example', '.env.prod.example']) {
       expect(Object.keys(parseEnv(read(file))).sort()).toEqual([...deployedNames].sort());
     }
   });
+});
+
+it('documents DB_POOL_MAX as optional and nonblank rather than emitting an invalid empty setting', () => {
+  for (const file of ['.env.example', '.env.dev.example', '.env.prod.example']) {
+    expect(read(file)).toMatch(/^# DB_POOL_MAX=1$/m);
+    expect(parseEnv(read(file)).DB_POOL_MAX).toBeUndefined();
+  }
 });
 
 describe('deploy workflow with sandboxed command fixtures', () => {
@@ -331,7 +338,7 @@ describe('standalone pm2 and deploy contract', () => {
     expect(deploy).toContain('## Kernel-signed callbacks');
     expect(deploy).toContain('imajin-ai#2800 / #2798');
     const { dependencies } = JSON.parse(read('package.json'));
-    expect(dependencies['@ima-jin/auth']).toBe('0.8.18');
+    expect(dependencies['@ima-jin/auth']).toBe('^0.9.6');
     expect(dependencies['@ima-jin/auth-client']).toBe('0.8.27');
   });
   it('documents fresh vault issuance and QR invalidation at cutover without reissue', () => {
